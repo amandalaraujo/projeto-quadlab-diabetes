@@ -6,9 +6,9 @@ import { Skeleton } from "@/components/skeleton";
 import { useApi } from "@/hooks/use-api";
 import { useScrolled } from "@/hooks/use-scrolled";
 import { DATASET } from "@/routes/pages";
-import type { Figure, OverviewResponse } from "@/types/api";
+import type { AgentResponse, Figure, OverviewResponse } from "@/types/api";
 import { cn } from "@/utils/cn";
-import { formatCompact, formatMoney, formatNumber } from "@/utils/format";
+import { formatCompact, formatMoney, formatNumber, formatPercent } from "@/utils/format";
 
 /*
  * Site público do QuadLab, recriado a partir do protótipo
@@ -23,6 +23,7 @@ const NAV = [
   { href: "#projeto", label: "O projeto" },
   { href: "#descobertas", label: "O que analisamos" },
   { href: "#metodologia", label: "Metodologia" },
+  { href: "#modelo", label: "Modelo de IA" },
   { href: "#achados", label: "Achados" },
   { href: "#sobre", label: "Sobre" },
 ];
@@ -341,6 +342,86 @@ function Method() {
   );
 }
 
+/**
+ * Modelo de IA (Projeto Integrador de IA e Ciência de Dados, Marcos 1 a 3):
+ * Regressão Logística + Rede Bayesiana. Os números vêm de /api/agent/.
+ */
+function Model({ data }: { data: AgentResponse | null }) {
+  const pct = (v: number | undefined, digits = 1) => (data ? formatPercent(v, digits) : "—");
+  const or = (i: number) => (data ? formatNumber(data.modelo.odds_ratios[i]?.or, { maximumFractionDigits: 1 }) : "—");
+  const [alta, media] = data?.prioridades ?? [];
+
+  const cards = [
+    {
+      step: "01 — O PROBLEMA",
+      title: "Risco de óbito na admissão",
+      text: (
+        <>
+          Estimar, no momento da internação, o risco de óbito hospitalar de pacientes internados por diabetes (E10–E14). Na base de São
+          Paulo, 2025, o óbito é raro ({data ? formatNumber(data.base.obitos) : "—"} de {data ? formatNumber(data.base.internacoes) : "—"}{" "}
+          internações, {pct(data?.base.taxa)}), por isso o problema é desbalanceado. Só entra o que se sabe na admissão: permanência, UTI e
+          amputação foram retiradas para evitar vazamento de dados.
+        </>
+      ),
+    },
+    {
+      step: "02 — APRENDIZADO DE MÁQUINA",
+      title: "Regressão Logística",
+      text: (
+        <>
+          Uma árvore de decisão selecionou as variáveis que separam óbito de sobrevivência: idade e diagnóstico de admissão (coma, cetoacidose
+          ou outro). A Regressão Logística, com pesos para o desbalanceamento, estima o risco. Na mesma idade, a cetoacidose multiplica a chance
+          de óbito por {or(0)} e o coma por {or(1)}; cada 10 anos a mais, por {or(2)}.
+        </>
+      ),
+    },
+    {
+      step: "03 — INTELIGÊNCIA ARTIFICIAL",
+      title: "Rede Bayesiana",
+      text: (
+        <>
+          O agente segue o ciclo perceber → raciocinar → agir. Uma Rede Bayesiana combina idade, diagnóstico e o risco da Regressão Logística e
+          devolve uma probabilidade de óbito calibrada com a taxa real — e continua respondendo quando o diagnóstico ainda não foi definido.
+        </>
+      ),
+    },
+    {
+      step: "04 — A DECISÃO",
+      title: "Prioridade de monitoramento",
+      text: (
+        <>
+          A probabilidade vira prioridade Baixa, Média ou Alta (acima da média e a partir do dobro dela). No teste, a prioridade Alta reúne{" "}
+          {pct(alta?.pct_pacientes)} dos pacientes e {pct(alta?.pct_obitos)} dos óbitos; Alta + Média captam{" "}
+          {pct(alta && media ? alta.pct_obitos + media.pct_obitos : undefined)} dos óbitos. É apoio à decisão, não diagnóstico.
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 wide:grid-cols-4">
+        {cards.map(({ step, title, text }) => (
+          <div key={step} className="rounded-[18px] border border-line bg-canvas p-7">
+            <div className="mb-3 text-[11px] font-extrabold text-brand-strong">{step}</div>
+            <h3 className="mb-2 text-lg font-bold">{title}</h3>
+            <p className="text-[13px] leading-[1.65] text-muted">{text}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-8 flex flex-col items-center gap-3 text-center">
+        <Button asChild size="lg" className={PRIMARY_SHADOW}>
+          <Link to="/agente">Testar o agente →</Link>
+        </Button>
+        <p className="max-w-[640px] text-xs leading-relaxed text-faint">
+          Limitações: dados administrativos, sem exames, sinais vitais ou comorbidades; validação apenas interna (SUS, São Paulo, 2025); a
+          prioridade Baixa não elimina o risco. A decisão final é sempre da equipe de saúde.
+        </p>
+      </div>
+    </>
+  );
+}
+
 function Access() {
   return (
     <section className="mx-auto max-w-[1180px] px-6 pb-22">
@@ -376,7 +457,7 @@ function About() {
     <>
       <div className="grid grid-cols-1 gap-4 nav:grid-cols-2">
         {ABOUT.map(({ step, title, text }) => (
-          <div key={step} className="rounded-[18px] border border-line bg-canvas p-7">
+          <div key={step} className="rounded-[18px] border border-line bg-white p-7 shadow-card">
             <div className="mb-3 text-[11px] font-extrabold text-brand-strong">{step}</div>
             <h3 className="mb-2 text-lg font-bold">{title}</h3>
             <p className="text-[13px] leading-[1.7] text-muted">{text}</p>
@@ -403,7 +484,7 @@ function About() {
         {TEAM.map((name) => (
           <div
             key={name}
-            className="flex flex-col items-center rounded-[18px] border border-line bg-canvas px-4 py-6 text-center transition duration-250 hover:-translate-y-1 hover:border-[#b9ebe5]"
+            className="flex flex-col items-center rounded-[18px] border border-line bg-white px-4 py-6 shadow-card text-center transition duration-250 hover:-translate-y-1 hover:border-[#b9ebe5]"
           >
             <span className="grid size-14 place-items-center rounded-full bg-[linear-gradient(135deg,#12b8a6,#6f8cff)] text-base font-extrabold text-white shadow-[0_8px_20px_rgba(18,184,166,0.25)]">
               {initials(name)}
@@ -431,6 +512,7 @@ function Footer() {
 export default function Landing() {
   // Sem a API os números aparecem como esqueleto; o resto da página funciona.
   const { data } = useApi<OverviewResponse>("/overview/");
+  const { data: agent } = useApi<AgentResponse>("/agent/");
 
   return (
     <>
@@ -470,8 +552,16 @@ export default function Landing() {
       </Section>
 
       <Section
-        id="sobre"
+        id="modelo"
         alt
+        title="Do dado ao apoio à decisão."
+        text="Na etapa do Projeto Integrador de Inteligência Artificial e Ciência de Dados, o QuadLab ganhou um agente de IA: ele estima o risco de óbito de cada internação por diabetes já na admissão e recomenda a prioridade de monitoramento, unindo um modelo de aprendizado de máquina a uma Rede Bayesiana."
+      >
+        <Model data={agent} />
+      </Section>
+
+      <Section
+        id="sobre"
         title="Sobre o projeto"
         text="Por que o QuadLab existe, o que ele busca mostrar e quem está por trás dele."
       >

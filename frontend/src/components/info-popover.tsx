@@ -11,6 +11,8 @@ export interface ChartInfo {
   insights: ReactNode[];
   /** Cuidado de interpretação, quando houver. */
   caveat?: string;
+  /** Substitui o texto do recorte (para páginas que não usam os filtros globais). */
+  recorte?: string;
 }
 
 /** Filtros ativos em texto ("Gênero: Feminino · Faixa etária: 60-64a"). */
@@ -66,7 +68,7 @@ export function InfoPopover({ title, info }: { title: string; info: ChartInfo })
         )}
 
         <p className="mt-3 border-t border-line pt-2.5 text-[11px] text-faint">
-          <strong className="text-muted">Recorte:</strong> {recorte}
+          <strong className="text-muted">Recorte:</strong> {info.recorte ?? recorte}
         </p>
       </PopoverContent>
     </Popover>

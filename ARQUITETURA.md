@@ -56,11 +56,40 @@ na mesma ordem:
 | 6. Complicações e CID-10                 | `/complicacoes` | `/api/complications/`  | `ComplicationsAPIView`  |
 | 7. Padrão etário                         | `/padrao-etario`| `/api/age-pattern/`    | `AgePatternAPIView`     |
 | 8. Mortalidade: procedimentos            | `/mortalidade`  | `/api/mortality/`      | `MortalityAPIView`      |
+| 9. Agente de IA                          | `/agente`       | `/api/agent/`          | `AgentAPIView`          |
+| (simulação do agente)                    | `/agente`       | `/api/agent/predict/`  | `AgentPredictAPIView`   |
 | (barra de filtros)                       | —               | `/api/filters/`        | `FiltersAPIView`        |
+
+### Agente de IA (Projeto Integrador de IA e Ciência de Dados)
+
+Leva para a API o agente do notebook `TRAB_IA_DADOS_PI_v3.ipynb` (seções 10
+e 11): Regressão Logística (`IDADE/10` + diagnóstico de admissão em one-hot,
+`class_weight='balanced'`) + Rede Bayesiana (FaixaIdade, Diagnostico,
+RiscoModelo → Obito) + regra de prioridade (1× e 2× a taxa de óbito do treino).
+
+- Código em `web_app/dashboard/agente/` (`agente.py`: dados, rede, agente e
+  avaliação; `ml.py`: divisão treino/teste, regressão e métricas). Views em
+  `web_app/dashboard/api/agente_views.py`.
+- Treina na primeira requisição (menos de 1 s) e fica em memória no processo.
+- Usa **só o núcleo do numpy**: em Windows com Smart App Control ligado, as DLLs
+  de `numpy.random`, scipy e scikit-learn são bloqueadas (e pandas não
+  importa). `ml.py` reproduz o `train_test_split` estratificado
+  (`random_state=42`, mesmo gerador MT19937 do numpy), o `StandardScaler` e a
+  `LogisticRegression`; a inferência da rede é exata (enumeração da conjunta,
+  mesmo resultado da Eliminação de Variáveis do pgmpy).
+- O agente usa a base inteira e **não** responde aos filtros globais
+  (`noFilters` em `routes/pages.ts` esconde a barra nessa página).
+- `GET /api/agent/predict/?idade=72&diagnostico=Cetoacidose` — `idade` e
+  `diagnostico` são opcionais (a rede marginaliza o que faltar); `modelo=0`
+  ignora a evidência da Regressão Logística.
+- As métricas de teste diferem um pouco das do notebook: o Postgres não guarda a
+  ordem original das linhas dos CSVs, e a ordem muda quais internações caem no
+  teste. A ordem usada é fixa (mês do arquivo, depois número da AIH). Os Odds
+  Ratios, calculados na base inteira, batem com o notebook.
 
 ### Filtros globais
 
-Todos os endpoints (menos `/api/filters/`) aceitam os mesmos filtros como
+Todos os endpoints (menos `/api/filters/` e os do agente) aceitam os mesmos filtros como
 query params repetidos, um por valor: `?ano=2025&uf=SP&uf=MG&faixa=60-64a`.
 Filtros: `ano`, `sexo`, `raca`, `regiao`, `uf` (residência), `municipio`
 (atendimento), `faixa` (faixa etária de 5 anos) e `cid` (tipo de diabetes).

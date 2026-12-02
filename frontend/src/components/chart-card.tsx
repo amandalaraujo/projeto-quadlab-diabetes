@@ -75,6 +75,15 @@ function traceColor(trace: Trace) {
   return scale?.[Math.floor(scale.length / 2)]?.[1];
 }
 
+/** Barras com uma cor por barra (lista em `marker.color`): amostra listrada com as cores usadas. */
+function barSwatch(trace: Trace) {
+  const color = trace.marker?.color;
+  if (!Array.isArray(color)) return undefined;
+  const colors = [...new Set(color)];
+  const step = 100 / colors.length;
+  return `linear-gradient(90deg, ${colors.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`).join(", ")})`;
+}
+
 interface ChartLegendProps {
   traces: Trace[];
   hidden: Set<string>;
@@ -112,7 +121,7 @@ function ChartLegend({ traces, hidden, onToggle }: ChartLegendProps) {
                   />
                 </span>
               ) : (
-                <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: color }} />
+                <span className="size-2.5 rounded-[3px]" style={{ background: barSwatch(trace) ?? color }} />
               )}
               {name}
             </button>

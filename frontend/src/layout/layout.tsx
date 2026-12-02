@@ -78,7 +78,7 @@ function usePrefetchPages() {
     const timer = window.setTimeout(() => {
       for (const page of PAGES) {
         void page.load();
-        fetchCached(apiUrl(page.endpoint, query)).catch(() => {});
+        fetchCached(apiUrl(page.endpoint, page.noFilters ? "" : query)).catch(() => {});
       }
     }, 1500);
     return () => window.clearTimeout(timer);
@@ -110,10 +110,14 @@ export default function Layout() {
           </div>
         </header>
 
-        {/* Filtros globais: fixos no topo ao rolar, valem para todas as páginas. */}
-        <div className="sticky top-14 z-20 -mx-4 mb-5 border-b border-line bg-canvas/90 px-4 py-2.5 backdrop-blur sm:-mx-9.5 sm:px-9.5 nav:top-0">
-          <FilterBar />
-        </div>
+        {/* Filtros globais: fixos no topo ao rolar, valem para todas as páginas que os usam. */}
+        {handle?.noFilters ? (
+          <div className="mb-5 border-b border-line" />
+        ) : (
+          <div className="sticky top-14 z-20 -mx-4 mb-5 border-b border-line bg-canvas/90 px-4 py-2.5 backdrop-blur sm:-mx-9.5 sm:px-9.5 nav:top-0">
+            <FilterBar />
+          </div>
+        )}
 
         {/* As páginas são carregadas sob demanda (ver routes/pages.ts). */}
         <Suspense fallback={null}>

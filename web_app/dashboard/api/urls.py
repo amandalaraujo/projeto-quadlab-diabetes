@@ -1,7 +1,9 @@
 from django.urls import path
-from . import api_views
+from . import agente_views, api_views
 
 urlpatterns = [
+    path("agent/", agente_views.AgentAPIView.as_view(), name="api-agent"),
+    path("agent/predict/", agente_views.AgentPredictAPIView.as_view(), name="api-agent-predict"),
     path("filters/", api_views.FiltersAPIView.as_view(), name="api-filters"),
     path("territory/", api_views.TerritoryAPIView.as_view(), name="api-territory"),
     path("overview/", api_views.OverviewAPIView.as_view(), name="api-overview"),

@@ -1,6 +1,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
   Activity,
+  BrainCircuit,
   Crosshair,
   Grid3x3,
   HeartPulse,
@@ -21,6 +22,8 @@ export interface PageConfig {
   subtitle: string;
   /** Endpoint que a página consome; o Layout pré-carrega todos em segundo plano. */
   endpoint: string;
+  /** Página que não responde aos filtros globais (a barra de filtros fica escondida). */
+  noFilters?: boolean;
   /** Importa o módulo da página (usado para pré-carregar). */
   load: () => PageModule;
   // As páginas usam o Plotly (~5 MB); carregá-las sob demanda deixa a
@@ -111,6 +114,16 @@ export const PAGES: PageConfig[] = [
     subtitle: "Procedimentos registrados nas internações que terminaram em óbito",
     endpoint: "/mortality/",
     load: () => import("@/pages/mortality"),
+  }),
+  page({
+    path: "/agente",
+    label: "Agente de IA",
+    icon: BrainCircuit,
+    title: "Agente de IA: prioridade de monitoramento",
+    subtitle: "Regressão Logística + Rede Bayesiana estimam o risco de óbito na admissão e recomendam a prioridade",
+    endpoint: "/agent/",
+    noFilters: true,
+    load: () => import("@/pages/agent"),
   }),
 ];
 

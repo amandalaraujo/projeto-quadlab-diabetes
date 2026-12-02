@@ -151,3 +151,91 @@ export interface MortalityResponse {
   }>;
   fig_letalidade_complicacao: Figure;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Agente de IA — `/api/agent/` e `/api/agent/predict/` (dashboard/api/agente_views.py). */
+
+export type Prioridade = "Alta" | "Média" | "Baixa";
+export type Diagnostico = "Coma diabético" | "Cetoacidose" | "Outro diagnóstico";
+
+export interface AgentEvidence {
+  FaixaIdade?: string;
+  Diagnostico?: Diagnostico;
+  RiscoModelo?: string;
+}
+
+/** Saída do ciclo perceber → raciocinar → agir para um paciente. */
+export interface AgentPrediction {
+  entrada: { idade: number | null; diagnostico: Diagnostico | null; usar_modelo: boolean };
+  evidencias: AgentEvidence;
+  /** Probabilidade da Regressão Logística (balanceada, não é chance real). */
+  prob_modelo: number | null;
+  /** P(óbito | evidências) da Rede Bayesiana (calibrada). */
+  p_obito: number;
+  risco_vs_media: number;
+  taxa_media: number;
+  prioridade: Prioridade;
+  recomendacao: string;
+  /** Só quando o diagnóstico falta: o que a rede supõe, P(diagnóstico | idade). */
+  p_diagnostico_dada_idade: Record<Diagnostico, number> | null;
+  limiares: { media: number; alta: number };
+}
+
+export interface AgentResponse {
+  base: {
+    internacoes: number;
+    obitos: number;
+    taxa: number;
+    treino: number;
+    teste: number;
+    obitos_teste: number;
+    taxa_treino: number;
+  };
+  modelo: {
+    auc: number;
+    sensibilidade: number;
+    especificidade: number;
+    precisao: number;
+    media_prevista: number;
+    brier: number;
+    odds_ratios: Array<{ variavel: string; or: number; ic_inf: number; ic_sup: number }>;
+  };
+  rede: {
+    auc: number;
+    auc_sem_modelo: number;
+    brier: number;
+    brier_sem_modelo: number;
+    media_prevista: number;
+    taxa_real_teste: number;
+    arestas: Array<[string, string]>;
+    estados: Record<string, string[]>;
+    cortes_risco: number[];
+    suavizacao: number;
+    cpt_obito: Array<{ faixa: string; diagnostico: Diagnostico; risco_modelo: string; n: number; obitos: number; p_obito: number }>;
+  };
+  prioridades: Array<{
+    prioridade: Prioridade;
+    pacientes: number;
+    obitos: number;
+    pct_pacientes: number;
+    pct_obitos: number;
+    taxa_real: number | null;
+    p_prevista: number | null;
+  }>;
+  limiares: { media: number; alta: number };
+  recomendacoes: Record<Prioridade, string>;
+  cenarios: Array<{
+    idade: number;
+    diagnostico: Diagnostico;
+    prob_modelo: number;
+    risco_modelo: string;
+    p_obito: number;
+    prioridade: Prioridade;
+  }>;
+  taxa_por_faixa: Array<{ faixa: string; n: number; taxa: number }>;
+  taxa_por_diagnostico: Array<{ diagnostico: Diagnostico; n: number; taxa: number; idade_media: number }>;
+  fig_prioridades: Figure;
+  fig_calibracao: Figure;
+  fig_cenarios: Figure;
+  fig_odds_ratios: Figure;
+}

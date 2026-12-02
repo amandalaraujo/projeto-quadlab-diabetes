@@ -7,12 +7,13 @@ import { PAGES } from "./pages";
 export interface PageHandle {
   title: string;
   subtitle: string;
+  noFilters?: boolean;
 }
 
-const dashboardRoutes: RouteObject[] = PAGES.map(({ path, title, subtitle, component: Page }) => ({
+const dashboardRoutes: RouteObject[] = PAGES.map(({ path, title, subtitle, noFilters, component: Page }) => ({
   path: path.replace(/^\//, ""),
   element: <Page />,
-  handle: { title, subtitle } satisfies PageHandle,
+  handle: { title, subtitle, noFilters } satisfies PageHandle,
 }));
 
 export const router = createBrowserRouter([
